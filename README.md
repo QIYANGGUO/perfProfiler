@@ -1,66 +1,67 @@
 # perfProfiler
 
-轻量级 RISC-V / Linux 代码段性能测量库：统计某段代码的 **cycles（周期数）** 与
-**instructions（已退休指令数）**，并计算 **CPI = cycles / instructions**。
+A lightweight RISC-V / Linux profiler for measuring code regions: it counts the
+**cycles** and **retired instructions** of a region, and derives
+**CPI = cycles / instructions**.
 
-- 单头文件、纯 C11、无外部依赖
-- 自动选择后端：Linux 使用 `perf_event_open(2)`，裸机 RISC-V 使用内联汇编 CSR
-- 简洁 API，可测量任意代码段
+- Single header, pure C11, no external dependencies
+- Automatic backend selection: Linux uses `perf_event_open(2)`, bare-metal RISC-V uses inline-asm CSR
+- Simple API to measure any code region
 
-## 快速开始
+## Quick Start
 
 ```bash
-make run      # 本地编译并运行
-make deploy   # 推送到远程 RISC-V 板（在Makefile文件中配置远程平台）并运行
+make run      # build and run locally
+make deploy   # push to the remote RISC-V board (configure the remote platform in the Makefile) and run
 ```
 
-## 使用指南
+## Usage
 
-### 引入
+### Include
 
 ```c
 #include "perf_profiler.h"
 ```
 
-本库为 header-only，编译时添加 `-Iinclude` 即可，无需额外链接。
+The library is header-only. Just add `-Iinclude` when compiling; no extra linking is needed.
 
-### 基本用法
+### Basic Example
 
 ```c
 #include "perf_profiler.h"
 
-static int compute(int n) { /* 被测代码 */ }
+static int compute(int n) { /* code under test */ }
 
 int main(void) {
     perf_ctx_t ctx;
     if (perf_ctx_open(&ctx) != 0) {
-        /* 当前平台无可用计数器 */
+        /* no counters available on this platform */
         return 1;
     }
 
-    perf_ctx_reset_and_start(&ctx);       /* 记录起点 */
-    compute(1000);                         /* 被测代码段 */
+    perf_ctx_reset_and_start(&ctx);       /* record the start point */
+    compute(1000);                         /* code under test */
     perf_result_t r = perf_ctx_stop_and_read(&ctx);
 
-    perf_print("compute(1000)", &r);       /* 打印 cycles / insns / CPI */
+    perf_print("compute(1000)", &r);       /* print cycles / insns / CPI */
     perf_ctx_close(&ctx);
     return 0;
 }
 ```
 
-### API 参考
+### API Reference
 
-| 函数 | 说明 |
+| Function | Description |
 | --- | --- |
-| `perf_ctx_open(ctx)` | 初始化上下文；成功返回 0，失败返回 -1 |
-| `perf_ctx_close(ctx)` | 释放资源，可安全重复调用 |
-| `perf_ctx_reset_and_start(ctx)` | 记录测量区间起点 |
-| `perf_ctx_stop_and_read(ctx)` | 返回区间差值 `cycles` / `instructions` / `cpi` |
-| `perf_print(label, &r)` | 打印一行带标签的结果 |
+| `perf_ctx_open(ctx)` | Initialize the context; returns 0 on success, -1 on failure |
+| `perf_ctx_close(ctx)` | Release resources; safe to call repeatedly |
+| `perf_ctx_reset_and_start(ctx)` | Record the start point of a region |
+| `perf_ctx_stop_and_read(ctx)` | Return the region delta `cycles` / `instructions` / `cpi` |
+| `perf_print(label, &r)` | Print a labelled result line |
 
-## 注意事项
+## Notes
 
-- 计数为**每进程硬件计数**，结果受 CPU 频率缩放、缓存、中断调度等影响，建议多次测量取稳定值。
-- 测量区间越短，`reset_and_start` / `stop_and_read` 自身的开销占比越大。
-- Linux 后端默认 `exclude_kernel=1`，只统计用户态计数。
-- 计数器不可用时，`perf_ctx_open` 返回 -1，其余测量函数安全退化为无操作。
+- Counters are **per-process hardware counters**; results are affected by CPU frequency scaling, caches, and interrupt scheduling, so measure multiple times and take a stable value.
+- The shorter the measured region, the larger the relative overhead of `reset_and_start` / `stop_and_read`.
+- The Linux backend defaults to `exclude_kernel=1`, counting user-space only.
+- When counters are unavailable, `perf_ctx_open` returns -1 and the other functions safely degrade to no-ops.
