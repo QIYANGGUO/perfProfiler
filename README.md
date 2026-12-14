@@ -8,6 +8,11 @@ A lightweight RISC-V / Linux profiler for measuring code regions: it counts the
 - Automatic backend selection: Linux uses `perf_event_open(2)`, bare-metal RISC-V uses inline-asm CSR
 - Simple API to measure any code region
 
+## Requirements
+
+- A C11 compiler and GNU Make
+- Linux (uses `perf_event_open`) or bare-metal RISC-V (uses CSR)
+
 ## Quick Start
 
 ```bash
