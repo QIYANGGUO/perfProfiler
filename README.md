@@ -70,6 +70,7 @@ int main(void) {
 - The shorter the measured region, the larger the relative overhead of `reset_and_start` / `stop_and_read`.
 - The Linux backend defaults to `exclude_kernel=1`, counting user-space only.
 - When counters are unavailable, `perf_ctx_open` returns -1 and the other functions safely degrade to no-ops.
+- You can reuse one `perf_ctx_t` to measure several regions: call `perf_ctx_reset_and_start` again before each region.
 
 ## Contributing
 
